@@ -1,0 +1,25 @@
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores e IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# MySQL Workbench (respaldos automáticos y archivos temporales)
+*.mwb.bak
+*.mwb.beforeMigration
+*.mwb.tmp
+
+# Volcados locales y bases de prueba (los scripts oficiales están en sql/)
+*.dump
+*.sql.gz
+local/
+tmp/
+
+# Archivos temporales de Office
+~$*
+*.tmp
