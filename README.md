@@ -67,17 +67,34 @@ En MySQL Workbench: *File → Open SQL Script*, abrir cada archivo en el mismo o
 
 ## Decisiones de diseño
 
-Se definen en el issue **ISS-02** y se registran aquí. La documentación y el DDL deben decir lo mismo.
+Acordadas por el equipo el 4 de diciembre de 2026 (ISS-02), por unanimidad. La documentación y el DDL deben decir lo mismo: si algo cambia, se actualiza esta tabla en el mismo PR.
 
-| Tema | Decisión |
-|---|---|
-| Estados de una cita | *pendiente* |
-| Duración de una cita | *pendiente* |
-| Regla de no traslape | *pendiente* |
-| Especialidad de la cita (6.ª relación) | *pendiente* |
-| Reprogramar una cita | *pendiente* |
-| Comportamiento al borrar (`ON DELETE`) | *pendiente* |
-| Entidades adicionales | *pendiente* |
+| Tema | Decisión | Por qué |
+|---|---|---|
+| Estados de una cita | `programada`, `atendida`, `cancelada` (columna `estado` con `ENUM` + valor por defecto `programada`) | Son los tres estados que piden las reglas de negocio y la consulta 9 (*pendiente* = `programada`). Un estado extra como *no asistió* no lo pide ninguna consulta. |
+| Hora de la cita | `fecha_hora_inicio` y `fecha_hora_fin` (`DATETIME`), con `CHECK (fecha_hora_fin > fecha_hora_inicio)` | Permite citas de distinta duración y hace posible comparar intervalos para detectar traslapes. |
+| Regla de no traslape | Dos citas del **mismo médico** se traslapan si `inicio_A < fin_B` **y** `inicio_B < fin_A`. Las citas `cancelada` no cuentan. Una cita que termina justo cuando empieza otra no es traslape. Se valida con triggers `BEFORE INSERT` y `BEFORE UPDATE` en `cita`. | Un `CHECK` no puede comparar contra otras filas; el trigger sí. Ignorar las canceladas libera el horario. |
+| Especialidad de la cita (6.ª relación) | La cita guarda `id_especialidad`. Además de las FK simples a `medico` y a `especialidad`, lleva una FK compuesta `(id_medico, id_especialidad)` → `medico_especialidad`. | Un médico puede tener varias especialidades: sin este dato no se sabe de cuál fue la cita (consultas 5 y 10). La FK compuesta garantiza que el médico **sí tenga** esa especialidad. Agrega la relación Especialidad 1:N Cita. |
+| Reprogramar una cita | Se actualizan `fecha_hora_inicio` y `fecha_hora_fin` en **la misma fila**, solo si la cita está `programada`. El trigger de `UPDATE` vuelve a validar el traslape. | Conserva el mismo `id_cita` y evita citas canceladas que en realidad fueron movidas, lo que inflaría los conteos de canceladas. |
+| Bajas y `ON DELETE` | Paciente y médico **no se borran**: tienen una columna `activo` (`BOOLEAN`, por defecto `TRUE`) y se marcan como inactivos. Todas las FK usan `ON DELETE RESTRICT`, así que la base no deja borrar un registro que tenga citas, consultas o diagnósticos asociados. | El historial clínico no se debe perder. `RESTRICT` impide borrados accidentales; `activo` permite dar de baja sin romper la historia. |
+| Diagnósticos | Catálogo `diagnostico` con `codigo` (estilo CIE-10, `UNIQUE`) y `nombre`. La consulta los asocia por medio de `consulta_diagnostico`. | Evita escribir el mismo diagnóstico de formas distintas y permite contar los más frecuentes (consulta 8). |
+| Llaves de las tablas asociativas | `medico_especialidad` y `consulta_diagnostico` usan **PK compuesta** por las dos FK. Las demás tablas usan `id_<tabla>` `AUTO_INCREMENT`. | La PK compuesta impide registrar dos veces la misma pareja (el mismo médico en la misma especialidad, el mismo diagnóstico en la misma consulta). |
+| Entidades adicionales | **Ninguna.** Se trabaja con las 8 entidades sugeridas. | Las 8 entidades cubren todos los requerimientos y las 10 consultas. |
+
+### Conteo de relaciones (lista de verificación del documento)
+
+| # | Relación | Cardinalidad | Cómo se implementa |
+|---|---|---|---|
+| 1 | Paciente — Cita | 1:N | FK `cita.id_paciente` |
+| 2 | Médico — Cita | 1:N | FK `cita.id_medico` |
+| 3 | Especialidad — Cita | 1:N | FK `cita.id_especialidad` (+ FK compuesta a `medico_especialidad`) |
+| 4 | Médico — Especialidad | N:M | Tabla asociativa `medico_especialidad` |
+| 5 | Cita — Consulta | 1:0..1 | FK `consulta.id_cita` con `UNIQUE` |
+| 6 | Consulta — Diagnóstico | N:M | Tabla asociativa `consulta_diagnostico` |
+
+**Total:** 6 relaciones (mínimo 6) · 3 de 1:N (mínimo 3) · 2 de N:M (mínimo 2) · 8 entidades (mínimo 6). ✅
+
+**Cardinalidades opcionales que hay que explicar por escrito:** una cita puede no tener consulta (si está `programada` o `cancelada`), y un médico puede no tener citas en un periodo (consulta 7).
 
 ---
 

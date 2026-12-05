@@ -212,6 +212,7 @@ El detalle con el porqué de cada dependencia está en [`planeacion.md`](planeac
 | Tablas | singular, `snake_case`, español sin acentos | `paciente`, `medico_especialidad` |
 | Columnas | `snake_case`, sin acentos | `fecha_hora_inicio`, `apellido_paterno` |
 | Llave primaria | `id_<tabla>`, `INT UNSIGNED AUTO_INCREMENT` | `id_paciente` |
+| PK de tabla asociativa | compuesta por sus dos FK | `PRIMARY KEY (id_medico, id_especialidad)` |
 | Llave foránea | mismo nombre que la PK a la que apunta | `cita.id_paciente` |
 | Restricción PK | `pk_<tabla>` | `pk_paciente` |
 | Restricción FK | `fk_<tabla>_<referencia>` | `fk_cita_paciente` |
@@ -252,8 +253,9 @@ Palabras clave de SQL en **MAYÚSCULAS** (`SELECT`, `JOIN`, `WHERE`), nombres en
 - Todas las tablas con `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`.
 - Todas las restricciones **con nombre** (sección 9), para que los errores digan qué regla falló.
 - `NOT NULL` en todo lo que la regla de negocio exige.
-- Dominios con `CHECK` o `ENUM` (por ejemplo, estado de la cita, fin posterior al inicio).
-- El historial clínico no se borra: `ON DELETE RESTRICT` en cita, consulta y diagnósticos (se confirma en ISS-02).
+- Dominios con `CHECK` o `ENUM`: `cita.estado` es `ENUM('programada','atendida','cancelada')` y `CHECK (fecha_hora_fin > fecha_hora_inicio)`.
+- El historial clínico no se borra: **todas** las FK con `ON DELETE RESTRICT`; paciente y médico se dan de baja con `activo = FALSE`.
+- Las decisiones de diseño acordadas están en la tabla del `README.md`; el DDL y los documentos las siguen al pie de la letra.
 - `01_ddl.sql` empieza con `DROP DATABASE IF EXISTS` y `CREATE DATABASE`, para poder correrlo desde cero.
 
 ---
