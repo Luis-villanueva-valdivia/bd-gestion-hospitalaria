@@ -3,7 +3,7 @@
 **Issue:** ISS-04 · **Milestone:** 2. Diseño · **Equipo 1**
 
 **Fuentes:**
-- Enunciado del escenario: [`docs/actividad/enunciado_equipo1.md`](../actividad/enunciado_equipo1.md)
+- Enunciado del escenario del Equipo 1 (documento *Proyecto Integrador · Diseño de Bases de Datos Relacionales*)
 - Decisiones de diseño acordadas el 4 de diciembre de 2026 (ISS-02): [`README.md`](../../README.md)
 - Diagrama ER y sus reglas (ISS-05): [`docs/02_diagrama_ER/relaciones_y_reglas.md`](../02_diagrama_ER/relaciones_y_reglas.md)
 
@@ -34,16 +34,16 @@ El paciente no usa el sistema directamente. Sus datos los captura el recepcionis
 
 | ID | Requerimiento | Grupo del enunciado |
 |---|---|---|
-| RF-01 | Registrar, actualizar y desactivar pacientes. | 1 |
-| RF-02 | Registrar, actualizar y desactivar médicos. | 1 |
-| RF-03 | Consultar pacientes ordenados por apellido y médicos filtrados por especialidad. | 1 |
-| RF-04 | Administrar el catálogo de especialidades y la adscripción de médicos a especialidades. | 2 |
-| RF-05 | Programar una cita con paciente, médico, especialidad, fecha y hora de inicio y fin, y motivo. | 3 |
-| RF-06 | Reprogramar una cita. | 3 |
-| RF-07 | Cancelar una cita. | 3 |
-| RF-08 | Registrar la consulta de una cita atendida y asignarle diagnósticos del catálogo. | 4 |
-| RF-09 | Consultar la agenda de un médico, las citas de un paciente en un rango de fechas y su historial clínico básico. | 5 |
-| RF-10 | Generar indicadores de citas por especialidad, estado, médico y mes, y de diagnósticos más frecuentes. | 5 |
+| RF-01 | El sistema debe permitir registrar, actualizar y desactivar pacientes. | 1 |
+| RF-02 | El sistema debe permitir registrar, actualizar y desactivar médicos. | 1 |
+| RF-03 | El sistema debe permitir consultar pacientes ordenados por apellido y médicos filtrados por especialidad. | 1 |
+| RF-04 | El sistema debe permitir administrar el catálogo de especialidades y la adscripción de médicos a especialidades. | 2 |
+| RF-05 | El sistema debe permitir programar una cita con paciente, médico, especialidad, fecha y hora de inicio y fin, y motivo. | 3 |
+| RF-06 | El sistema debe permitir reprogramar una cita. | 3 |
+| RF-07 | El sistema debe permitir cancelar una cita. | 3 |
+| RF-08 | El sistema debe permitir registrar la consulta de una cita atendida y asignarle diagnósticos del catálogo. | 4 |
+| RF-09 | El sistema debe permitir consultar la agenda de un médico, las citas de un paciente en un rango de fechas y su historial clínico básico. | 5 |
+| RF-10 | El sistema debe generar indicadores de citas por especialidad, estado, médico y mes, y de diagnósticos más frecuentes. | 5 |
 
 ## 4. Reglas de negocio
 
