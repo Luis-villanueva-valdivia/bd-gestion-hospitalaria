@@ -1,7 +1,8 @@
 -- ============================================================
 -- Proyecto: Sistema de gestión hospitalaria y citas médicas
 -- Archivo:  01_ddl.sql
--- Contenido: creación de la base, tablas, restricciones y trigger
+-- Contenido: creación de la base, tablas y restricciones
+--            (el trigger anti-traslape se agrega al final en ISS-09)
 -- Ejecutar después de: (ninguno)
 -- ============================================================
 -- Implementa exactamente docs/03_modelo_relacional/modelo_relacional.md.
