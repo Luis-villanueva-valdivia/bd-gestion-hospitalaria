@@ -1,8 +1,7 @@
 -- ============================================================
 -- Proyecto: Sistema de gestión hospitalaria y citas médicas
 -- Archivo:  01_ddl.sql
--- Contenido: creación de la base, tablas y restricciones
---            (el trigger anti-traslape se agrega al final en ISS-09)
+-- Contenido: creación de la base, tablas, restricciones y trigger
 -- Ejecutar después de: (ninguno)
 -- ============================================================
 -- Implementa exactamente docs/03_modelo_relacional/modelo_relacional.md.
@@ -234,5 +233,78 @@ CREATE TABLE consulta_diagnostico (
 
 
 -- ============================================================
--- Trigger anti-traslape de citas (ISS-09): se agrega aquí, al final.
+-- 9. Triggers anti-traslape de citas
+-- ------------------------------------------------------------
+-- Regla de negocio: el horario de un médico no admite citas
+-- traslapadas. Un CHECK solo puede ver la fila que se inserta, no
+-- las demás citas, por eso la regla se valida con triggers.
+--
+-- Dos citas A y B del MISMO médico se traslapan si:
+--     A.inicio < B.fin  AND  B.inicio < A.fin
+-- * Las citas 'cancelada' no cuentan: cancelar libera el horario.
+-- * Una cita que termina justo cuando empieza otra (10:30 y 10:30)
+--   NO es traslape, porque se usa < y no <=.
+-- * Si la cita nueva ya viene 'cancelada' no ocupa horario, así que
+--   no se valida.
+-- Si hay traslape se cancela la operación con SIGNAL SQLSTATE '45000'
+-- (error definido por el usuario) y la cita no se guarda.
 -- ============================================================
+
+DELIMITER //
+
+-- ------------------------------------------------------------
+-- trg_cita_before_insert
+-- Valida el traslape al programar una cita nueva.
+-- ------------------------------------------------------------
+CREATE TRIGGER trg_cita_before_insert
+BEFORE INSERT ON cita
+FOR EACH ROW
+BEGIN
+    IF NEW.estado <> 'cancelada' AND EXISTS (
+        SELECT 1
+        FROM cita c
+        WHERE c.id_medico = NEW.id_medico
+          AND c.estado <> 'cancelada'
+          AND NEW.fecha_hora_inicio < c.fecha_hora_fin
+          AND c.fecha_hora_inicio < NEW.fecha_hora_fin
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'El médico ya tiene una cita en ese horario';
+    END IF;
+END//
+
+-- ------------------------------------------------------------
+-- trg_cita_before_update
+-- Valida al reprogramar (cambiar fechas), al cambiar de médico o al
+-- reactivar una cita cancelada.
+-- 1. Solo se reprograma una cita 'programada': una atendida o
+--    cancelada ya no cambia de horario (decisión de diseño).
+-- 2. La cita no se compara consigo misma (c.id_cita <> NEW.id_cita);
+--    si no, al moverla 15 minutos chocaría con su propio horario.
+-- ------------------------------------------------------------
+CREATE TRIGGER trg_cita_before_update
+BEFORE UPDATE ON cita
+FOR EACH ROW
+BEGIN
+    IF OLD.estado <> 'programada'
+       AND (NEW.fecha_hora_inicio <> OLD.fecha_hora_inicio
+            OR NEW.fecha_hora_fin <> OLD.fecha_hora_fin) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Solo se puede reprogramar una cita programada';
+    END IF;
+
+    IF NEW.estado <> 'cancelada' AND EXISTS (
+        SELECT 1
+        FROM cita c
+        WHERE c.id_medico = NEW.id_medico
+          AND c.id_cita <> NEW.id_cita
+          AND c.estado <> 'cancelada'
+          AND NEW.fecha_hora_inicio < c.fecha_hora_fin
+          AND c.fecha_hora_inicio < NEW.fecha_hora_fin
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'El médico ya tiene una cita en ese horario';
+    END IF;
+END//
+
+DELIMITER ;
