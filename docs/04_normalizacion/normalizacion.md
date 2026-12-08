@@ -46,9 +46,11 @@ Problemas visibles:
 
 | Tipo | Antes de 1FN | Después de 1FN |
 |---|---|---|
-| Consulta | Para saber qué pacientes tienen `E11` hay que partir texto con `LIKE '%E11%'`. | Se filtra por `id_diagnostico`. |
-| Actualización | Corregir un diagnóstico obliga a reescribir toda la cadena `"I10 ...; E11 ..."`. | Se modifica o borra una fila. |
-| Inserción | No se puede validar con FK un elemento dentro de una lista. | Cada par lleva su propia FK. |
+| Inserción | Agregar un diagnóstico a la cita 1 obliga a concatenar texto en la celda. Nada impide escribir un código inexistente (`E1l`), porque no se puede validar con FK un elemento dentro de una lista. | Se inserta una fila `(id_consulta, id_diagnostico)` y la FK valida que el diagnóstico exista. |
+| Actualización | Corregir el nombre de un diagnóstico obliga a reescribir toda la cadena `"I10 ...; E11 ..."`, y hay que hacerlo en cada cita donde aparezca. | Se modifica una sola fila. |
+| Borrado | Para quitar solo `E11` de la cita 1 hay que recortar la cadena. Si se vacía la celda para corregirla, también se pierde `I10`. Lo mismo pasa al quitar "Medicina interna" de la lista del Dr. Ruiz: se arriesga borrar "Cardiología". | Se elimina solo la fila `(id_consulta, E11)` o `(id_medico, Medicina interna)`; las demás no se tocan. |
+
+Además, buscar qué pacientes tienen `E11` obligaba a partir texto con `LIKE '%E11%'`. En 1FN se filtra directamente por `id_diagnostico`.
 
 ## 3. Segunda forma normal (2FN)
 
@@ -96,26 +98,28 @@ En `consulta` la FK apunta hacia `cita` (`consulta.id_cita` con `UNIQUE`), porqu
 
 ## 5. Tablas finales y dependencias funcionales
 
-Notación: **negrita** = clave primaria; *cursiva* = clave candidata (`UNIQUE`).
+Notación: **negrita** = clave primaria; *cursiva* = clave candidata (`UNIQUE` y `NOT NULL`).
+
+> **Sobre `correo`:** en `paciente` y `medico`, `correo` tiene `UNIQUE` pero admite `NULL`. MySQL permite varias filas con `correo = NULL`, así que `correo` **no** identifica a cada fila y **no** es clave candidata. `uq_paciente_correo` y `uq_medico_correo` son restricciones de unicidad parcial: solo impiden repetir un correo que sí está registrado.
 
 ### 5.1 `paciente`
 
-`paciente(`**`id_paciente`**`, nombres, apellido_paterno, apellido_materno, fecha_nacimiento, telefono, `*`correo`*`, direccion, activo)`
+`paciente(`**`id_paciente`**`, nombres, apellido_paterno, apellido_materno, fecha_nacimiento, telefono, correo, direccion, activo)`
 
 - `id_paciente → nombres, apellido_paterno, apellido_materno, fecha_nacimiento, telefono, correo, direccion, activo`
-- `correo → id_paciente` (cuando no es NULL; `uq_paciente_correo`)
+- `correo` no es determinante general: dos pacientes sin correo (`NULL`) no se distinguen por él. La unicidad de los correos registrados la garantiza `uq_paciente_correo`, no una dependencia funcional.
 
-**Por qué cumple 3FN:** todos los atributos dependen solo de `id_paciente`. El único otro determinante es `correo`, que es clave candidata. `direccion` es un solo campo de texto, así que no existe una dependencia como `codigo_postal → ciudad`.
+**Por qué cumple 3FN:** la única clave candidata es `id_paciente` y todos los atributos dependen solo de ella. Ningún atributo no clave determina a otro: `correo` no determina nada en general por admitir `NULL`, y `direccion` es un solo campo de texto, así que no existe una dependencia como `codigo_postal → ciudad`.
 
 ### 5.2 `medico`
 
-`medico(`**`id_medico`**`, nombres, apellido_paterno, apellido_materno, `*`cedula_profesional`*`, telefono, `*`correo`*`, activo)`
+`medico(`**`id_medico`**`, nombres, apellido_paterno, apellido_materno, `*`cedula_profesional`*`, telefono, correo, activo)`
 
 - `id_medico → nombres, apellido_paterno, apellido_materno, cedula_profesional, telefono, correo, activo`
-- `cedula_profesional → id_medico` (`uq_medico_cedula`)
-- `correo → id_medico` (cuando no es NULL; `uq_medico_correo`)
+- `cedula_profesional → id_medico` (`uq_medico_cedula`, `NOT NULL`)
+- `correo` no es determinante general por admitir `NULL` (ver nota arriba); su unicidad la controla `uq_medico_correo`.
 
-**Por qué cumple 3FN:** los determinantes son `id_medico`, `cedula_profesional` y `correo`, y los tres son claves candidatas. La especialidad no está aquí porque un médico puede tener varias (N:M).
+**Por qué cumple 3FN:** las claves candidatas son `id_medico` y `cedula_profesional`, ambas `NOT NULL` y únicas. Son los únicos determinantes. La especialidad no está aquí porque un médico puede tener varias (N:M).
 
 ### 5.3 `especialidad`
 
@@ -175,7 +179,8 @@ Notación: **negrita** = clave primaria; *cursiva* = clave candidata (`UNIQUE`).
 ## 6. Conclusión
 
 - Las 8 tablas finales (`paciente`, `medico`, `especialidad`, `medico_especialidad`, `cita`, `consulta`, `diagnostico`, `consulta_diagnostico`) coinciden con el modelo relacional de ISS-06.
-- En todas, cada determinante es clave primaria o clave candidata. Por eso cumplen 3FN e incluso la forma normal de Boyce-Codd (FNBC).
+- En todas, cada determinante es la clave primaria o una clave candidata `NOT NULL` y única (`cedula_profesional`, `especialidad.nombre`, `consulta.id_cita`, `diagnostico.codigo`). Por eso cumplen 3FN e incluso la forma normal de Boyce-Codd (FNBC).
+- `correo` no cuenta como clave candidata en `paciente` ni en `medico` porque admite `NULL`; su `UNIQUE` es una regla de negocio, no una dependencia funcional, y no afecta el cumplimiento de 3FN ni FNBC.
 - Resumen de qué resolvió cada paso:
 
 | Paso | Qué elimina | Tablas que aparecen |
@@ -184,4 +189,4 @@ Notación: **negrita** = clave primaria; *cursiva* = clave candidata (`UNIQUE`).
 | 2FN | Dependencias parciales en claves compuestas | `especialidad`, `medico_especialidad`, `diagnostico`, `consulta_diagnostico` |
 | 3FN | Dependencias transitivas a través de `id_cita` | `paciente`, `medico`, `cita`, `consulta` |
 
-> Nota: el DDL (`sql/01_ddl.sql`) todavía no existe en `develop`. Este documento se validó contra `docs/03_modelo_relacional/modelo_relacional.md`.
+> Nota: este documento se validó contra `docs/03_modelo_relacional/modelo_relacional.md` (ISS-06) y contra `sql/01_ddl.sql` (ISS-08). Las 8 tablas, sus columnas, claves primarias, claves foráneas y restricciones `UNIQUE` coinciden en ambos.
