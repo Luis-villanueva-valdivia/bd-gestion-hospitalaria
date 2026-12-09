@@ -94,7 +94,7 @@ BEGIN
     DECLARE CONTINUE HANDLER FOR SQLSTATE '45000'
     BEGIN
         SET v_rechazado = TRUE;
-        GET DIAGNOSTICS CONDITION 1 v_mensaje = MESSAGE_TEXT;
+        GET STACKED DIAGNOSTICS CONDITION 1 v_mensaje = MESSAGE_TEXT;
         SELECT 'PASO 3 · ERROR ESPERADO: el trigger rechazó el traslape' AS resultado,
                v_mensaje AS mensaje;
     END;
@@ -166,7 +166,7 @@ BEGIN
     DECLARE CONTINUE HANDLER FOR SQLSTATE '23000'
     BEGIN
         SET v_rechazado = TRUE;
-        GET DIAGNOSTICS CONDITION 1 v_mensaje = MESSAGE_TEXT;
+        GET STACKED DIAGNOSTICS CONDITION 1 v_mensaje = MESSAGE_TEXT;
         SELECT 'PASO 6 · ERROR ESPERADO: UNIQUE impidió duplicar la consulta' AS resultado,
                v_mensaje AS mensaje;
     END;
