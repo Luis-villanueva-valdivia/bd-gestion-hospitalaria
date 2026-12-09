@@ -126,34 +126,21 @@ ORDER BY c.fecha_hora_inicio ASC;
 
 -- ============================================================
 -- Consulta 05 · Nivel: intermedio
--- Qué resuelve: consulta las citas según una especialidad y un estado.
--- Técnica: JOIN + WHERE.
--- Por qué: permite acotar las citas por dos criterios de negocio
---          sin tener que revisar todas las citas registradas.
+-- Qué resuelve: cuenta las citas por especialidad y estado.
+-- Técnica: JOIN + GROUP BY + COUNT.
+-- Por qué: GROUP BY forma un grupo por cada par (especialidad, estado)
+--          y COUNT(*) cuenta cuántas citas hay en cada grupo.
 -- ============================================================
-SET @id_especialidad = 1;
-SET @estado = 'atendida';
-
 SELECT
-    c.id_cita,
-    c.fecha_hora_inicio,
-    c.fecha_hora_fin,
+    e.id_especialidad,
+    e.nombre AS especialidad,
     c.estado,
-    CONCAT_WS(' ', p.nombres, p.apellido_paterno, p.apellido_materno)
-        AS paciente,
-    CONCAT_WS(' ', m.nombres, m.apellido_paterno, m.apellido_materno)
-        AS medico,
-    e.nombre AS especialidad
+    COUNT(*) AS total_citas
 FROM cita AS c
-INNER JOIN paciente AS p
-    ON p.id_paciente = c.id_paciente
-INNER JOIN medico AS m
-    ON m.id_medico = c.id_medico
 INNER JOIN especialidad AS e
     ON e.id_especialidad = c.id_especialidad
-WHERE c.id_especialidad = @id_especialidad
-  AND c.estado = @estado
-ORDER BY c.fecha_hora_inicio ASC;
+GROUP BY e.id_especialidad, e.nombre, c.estado
+ORDER BY e.nombre ASC, c.estado ASC;
 
 
 -- ============================================================
